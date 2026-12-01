@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10161d">
+  <title>Through the Tunnel · Position tracking simulator</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">∩</span>
+      <div><h1>Through the Tunnel</h1><p>Vehicle positioning simulator</p></div>
+    </div>
+    <div class="run-header">
+      <div class="clock"><span>Simulated time</span><strong id="run-time">00:00.00</strong></div>
+      <span class="status" id="gnss" role="status" data-mode="preview">Ready to start</span>
+    </div>
+  </header>
+  <main class="dashboard">
+    <aside class="sidebar">
+      <section class="panel setup" aria-labelledby="setup-heading">
+        <h2 id="setup-heading">Scenario</h2>
+        <form id="setup" aria-describedby="setup-note">
+          <div class="field"><label for="length">Tunnel length</label><output id="length-value" for="length"></output>
+            <input type="range" id="length" min="500" max="5000" step="50" value="2000">
+            <div class="range-ends"><span>500 m</span><span>5 km</span></div>
+          </div>
+          <div class="field"><label for="roughness">Road roughness</label><output id="roughness-value" for="roughness"></output>
+            <input type="range" id="roughness" min="1" max="10" value="4" aria-describedby="roughness-note">
+            <div class="range-ends"><span>Smooth</span><span>Rough</span></div>
+            <small class="note" id="roughness-note">Bump size and frequency. See the Up accelerometer trace.</small>
+          </div>
+          <div class="field"><label for="bends">Road curviness</label><output id="bends-value" for="bends"></output>
+            <input type="range" id="bends" min="0" max="7" value="3">
+            <div class="range-ends"><span>Straight</span><span>7 bends</span></div>
+          </div>
+          <div class="field"><label for="traffic">Traffic ahead</label><output id="traffic-value" for="traffic"></output>
+            <input type="range" id="traffic" min="0" max="5" value="3">
+            <div class="range-ends"><span>No cars</span><span>5 cars</span></div>
+          </div>
+          <div class="field"><label for="speed">Initial speed</label><output id="speed-value" for="speed"></output>
+            <input type="range" id="speed" min="25" max="120" value="60">
+            <div class="range-ends"><span>25 km/h</span><span>120 km/h</span></div>
+          </div>
+          <div class="seed-row"><label for="seed">Scenario seed</label><input type="number" id="seed" min="0" max="4294967295" step="1" required></div>
+          <p class="note" id="setup-note">Edits apply on the next Start.</p>
+          <button class="primary" id="start" type="submit">Start simulation</button>
+        </form>
+        <div class="playback">
+          <button id="pause" type="button" disabled>Pause</button>
+          <button id="reset" type="button">Reset</button>
+          <button id="replay" type="button" disabled>Replay</button>
+        </div>
+        <fieldset class="rate"><legend>Playback speed</legend>
+          <label><input type="radio" name="rate" value="1" checked><span>1×</span></label>
+          <label><input type="radio" name="rate" value="4"><span>4×</span></label>
+        </fieldset>
+      </section>
+      <section class="panel route" aria-labelledby="route-heading">
+        <div class="panel-heading"><h2 id="route-heading">Route overview</h2></div>
+        <canvas id="map" role="img" aria-label="Tunnel route and vehicle positions"></canvas>
+        <div class="map-key"><span><i class="entry-key"></i>Portals</span><span><i class="exit-key"></i>Side exit</span></div>
+        <progress id="progress" value="0" max="1" aria-label="Tunnel progress"></progress>
+        <div class="route-meta"><span id="route-progress">Approach</span><span id="bend-count"></span></div>
+        <p id="bend-angles" class="note"></p>
+      </section>
+    </aside>
+    <div class="workspace">
+      <section class="panel scene" aria-labelledby="scene-heading">
+        <div class="panel-heading scene-heading">
+          <div><h2 id="scene-heading">Tunnel view</h2><p id="scene-config"></p></div>
+          <span class="pill" id="scene-stage">Approach</span>
+        </div>
+        <div class="viewport">
+          <canvas id="scene" role="img" aria-label="Following camera on the tunnel and cars"></canvas>
+          <canvas id="scene-fallback" role="img" aria-label="Top-down following view" hidden></canvas>
+          <span id="true-tag" class="marker-tag truth" aria-hidden="true" hidden>True car</span>
+          <span id="estimate-tag" class="marker-tag estimate" aria-hidden="true" hidden>Estimate</span>
+          <p class="renderer-note" id="renderer-note" role="status" hidden></p>
+        </div>
+        <div class="scene-footer">
+          <div class="legend"><span><i class="truth-key"></i>True car</span><span><i class="estimate-key"></i>Map-aided estimate</span><span><i class="traffic-key"></i>Traffic</span></div>
+          <p id="range-note" class="note"></p>
+        </div>
+      </section>
+      <section class="panel readout" aria-labelledby="readout-heading">
+        <div class="panel-heading"><h2 id="readout-heading">Live position</h2><p>Distance from tunnel entrance</p></div>
+        <div class="numbers">
+          <div><span><i class="truth-key"></i>True position</span><strong id="truth-position">—</strong><small id="truth-speed"></small></div>
+          <div><span><i class="estimate-key"></i>Estimated position</span><strong id="track-position">—</strong><small id="track-speed">—</small></div>
+          <div><span>Signed error</span><strong id="position-error">—</strong><small>estimate − true</small></div>
+          <div><span>Uncertainty (1σ)</span><strong id="uncertainty">—</strong><small>along track</small></div>
+        </div>
+        <div class="events">
+          <h3>Run timeline</h3>
+          <ol id="timeline" aria-label="Run events"></ol>
+          <p id="exit-message" role="status">Waiting for an exit alert</p>
+        </div>
+      </section>
+      <section class="panel trace" aria-labelledby="motion-heading">
+        <div class="panel-heading trace-heading"><div><h2 id="motion-heading">Accelerometer</h2><p>Last 12 seconds · m/s²</p></div>
+          <label class="visually-hidden" for="axis">Acceleration axis</label>
+          <select id="axis">
+            <optgroup label="Vehicle axes"><option value="0">Forward</option><option value="1">Lateral</option><option value="2">Up</option></optgroup>
+            <optgroup label="Original phone axes"><option value="3">Phone X</option><option value="4">Phone Y</option><option value="5">Phone Z</option></optgroup>
+          </select>
+        </div>
+        <div class="legend plot-legend" id="motion-key"></div>
+        <canvas class="plot" id="motion" role="img" aria-label="Acceleration traces over simulated time"></canvas>
+        <p class="note chart-value" id="motion-value"></p>
+      </section>
+      <section class="panel trace" aria-labelledby="error-heading">
+        <div class="panel-heading"><h2 id="error-heading">Position error</h2><p>Full run · estimate − true, in metres</p></div>
+        <div class="legend plot-legend error-key">
+          <span><i class="estimate-key"></i>Map-aided</span>
+          <label><input type="checkbox" id="low-pass">Low-pass only</label>
+          <label><input type="checkbox" id="unfiltered">Unfiltered</label>
+          <label><input type="checkbox" id="constant">Constant speed</label>
+        </div>
+        <canvas class="plot" id="errors" role="img" aria-label="Signed position error over simulated time"></canvas>
+        <p class="note chart-value" id="error-value"></p>
+      </section>
+      <section class="panel results" id="results" aria-labelledby="results-heading" hidden>
+        <div class="panel-heading"><h2 id="results-heading">Run results</h2><p id="results-config"></p></div>
+        <p class="note results-note" id="results-context"></p>
+        <div class="table-wrap"><table>
+          <caption class="visually-hidden">Comparison of positioning methods</caption>
+          <thead><tr><th scope="col">Method</th><th scope="col">Outage p95</th><th scope="col">Outage RMSE</th><th scope="col">Outage peak</th><th scope="col">Exit alert</th><th scope="col">Recovery adjustment</th><th scope="col">Error 5 s after recovery</th></tr></thead>
+          <tbody id="result-rows"></tbody>
+        </table></div>
+        <p id="acceleration-results" class="note results-note"></p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

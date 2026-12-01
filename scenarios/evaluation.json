@@ -1,0 +1,80 @@
+{
+  "version": "evaluation-v1",
+  "seeds": [101, 202, 303, 404, 505],
+  "trace_seed": 101,
+  "targets": {
+    "short_p95_m": 25,
+    "mid_p95_m": 60,
+    "exit_abs_error_s": 3,
+    "recovery_max_s": 8,
+    "recovery_abs_error_m": 15
+  },
+  "presets": [
+    {
+      "id": "short-clean",
+      "target_group": "short",
+      "settings": {
+        "tunnel_length_m": 500, "curve_count": 0, "road_roughness": 1,
+        "traffic_count": 0, "initial_speed_kmh": 60
+      }
+    },
+    {
+      "id": "mid-corner",
+      "target_group": "mid",
+      "settings": {
+        "tunnel_length_m": 2000, "curve_count": 1, "road_roughness": 4,
+        "traffic_count": 1, "initial_speed_kmh": 60
+      }
+    },
+    {
+      "id": "mid-braking-smooth",
+      "target_group": "mid",
+      "settings": {
+        "tunnel_length_m": 2000, "curve_count": 2, "road_roughness": 1,
+        "traffic_count": 3, "initial_speed_kmh": 60,
+        "traffic_speed_factors": [0.70, 0.80, 0.90], "traffic_gaps_m": [170, 25, 35]
+      }
+    },
+    {
+      "id": "mid-braking-rough",
+      "target_group": "mid",
+      "settings": {
+        "tunnel_length_m": 2000, "curve_count": 2, "road_roughness": 10,
+        "traffic_count": 3, "initial_speed_kmh": 60,
+        "traffic_speed_factors": [0.70, 0.80, 0.90], "traffic_gaps_m": [170, 25, 35]
+      }
+    },
+    {
+      "id": "long-outage",
+      "settings": {
+        "tunnel_length_m": 5000, "curve_count": 3, "road_roughness": 10,
+        "traffic_count": 3, "initial_speed_kmh": 60
+      }
+    },
+    {
+      "id": "slow-pitch",
+      "nominal_recovery": false,
+      "settings": {
+        "tunnel_length_m": 5000, "curve_count": 2, "road_roughness": 7,
+        "traffic_count": 0, "initial_speed_kmh": 25,
+        "sensors": { "slow_pitch_amplitude_deg": 0.35 }
+      }
+    },
+    {
+      "id": "maximum-speed",
+      "settings": {
+        "tunnel_length_m": 500, "curve_count": 3, "road_roughness": 10,
+        "traffic_count": 3, "initial_speed_kmh": 120
+      }
+    },
+    {
+      "id": "three-80-degree",
+      "seeds": [101],
+      "settings": {
+        "tunnel_length_m": 500, "curve_count": 3, "road_roughness": 10,
+        "traffic_count": 3, "initial_speed_kmh": 120,
+        "bend_angles_deg": [80, -80, 80]
+      }
+    }
+  ]
+}

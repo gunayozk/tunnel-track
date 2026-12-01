@@ -1,0 +1,24 @@
+{
+  "name": "through-the-tunnel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "build:site": "npm run build && node scripts/build-site.mjs",
+    "dev": "npm run build:site && npm run preview",
+    "preview": "node scripts/serve.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "simulate": "npm run build && node scripts/simulate.mjs",
+    "evaluate": "npm run build && node scripts/evaluate.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2"
+  }
+}
